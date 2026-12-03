@@ -142,10 +142,8 @@ function DocumentEditor({card,editable=true,autoFocus=false,onActivate,onChange,
    const renewIds=(items:typeof copied)=>{for(const block of items){block.id=crypto.randomUUID();renewIds(block.children);}};
    renewIds(copied);
    const body=documentText(copied);
-   const source=captureNoteSource(sourceCard.current,resolveSource);
-   const content:NonNullable<Card['blocks']>=[...copied];
-   if(!documentSources(content).length)content.push({type:'paragraph',content:[{type:'link',href:noteSourceLink(source),content:sourceLabel(source,language)}]});
-   canvasDrop.current?.({title:body.trim().split(/\r?\n/)[0].slice(0,60)||source.title,body:documentText(content),blocks:content},event);
+   const origin=sourceCard.current;
+   canvasDrop.current?.({title:'',body,blocks:copied,sourceContentId:origin.sharedId||origin.id},event);
   } : undefined,
   onCopyFrom:source=>{
    const view=editor.prosemirrorView,dragging=view.dragging;

@@ -23,6 +23,7 @@ const fixtures = [
   { name: 'note', card: card('note'), actions: [...shared, 'Fit to content'] },
   { name: 'image', card: card('image', { image: 'https://example.invalid/image.png' }), actions: [...shared, 'Rotate left 45°', 'Add note'] },
   { name: 'PDF', card: card('pdf', { pdf }), actions: ['Ask AI about this card', 'Preview PDF', 'Add to card box', 'More card actions'] },
+  { name: 'sidebar note passage', card: card('note', { title: '', contentRole: 'notePage', sourceContentId: 'origin' }), actions: [...shared, 'View source note', 'Fit to content'] },
   { name: 'note excerpt', card: card('note', { pdfExcerpt: excerpt }), actions: [...shared, 'View original PDF', 'Fit to content'] },
   { name: 'image excerpt', card: card('image', { pdfExcerpt: excerpt }), actions: [...shared, 'Rotate left 45°', 'View original PDF'] },
   { name: 'video', card: card('video', { video: { url: 'https://example.invalid/video.mp4', poster: '', duration: 10 } }), actions: [...shared, 'Read existing captions'] },
@@ -78,7 +79,7 @@ void test('top card toolbar preserves the visible actions for each selected card
       await context.test(`${fixture.name} compact mode retains chat, open, card box and overflow access`, () => {
         const markup = render(fixture.card, true);
         assert.match(markup, /class="canvas-card-toolbar is-compact"/);
-        const secondary = new Set(['Fit to content', 'Add note', 'View original PDF']);
+        const secondary = new Set(['Fit to content', 'Add note', 'View original PDF', 'View source note']);
         assert.deepEqual(buttonLabels(markup), sortLabels(fixture.actions.filter(action => !secondary.has(action))));
       });
     }
