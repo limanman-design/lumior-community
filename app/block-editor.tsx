@@ -17,7 +17,7 @@ import {storeUploadedFile} from './local-repository';
 import {resolveWorkspace} from './workspace-assets';
 import {documentMediaKind,emptyMediaParagraph} from './document-media';
 import {readStoredDocument,saveStoredDocument,storedDocumentError,flushStoredDocuments} from './stored-document';
-import {registerDocumentBlockDrag} from './document-block-drag';
+import {registerDocumentBlockDrag,type DocumentCanvasDrop} from './document-block-drag';
 import {registerDocumentToolbarActivity} from './document-toolbar-activity';
 import {captureNoteSource,documentSources,noteSourceLink,parseNoteSource,numberedSources,sourceKey,sourceLabel,labelNoteSources,openNoteSourceEvent} from './note-source';
 import {useNoteSourceResolver} from './note-source-context';
@@ -25,7 +25,7 @@ import {NoteReferences} from './note-references';
 import './document-content.css';
 import './document-media.css';
 
-type EditorProps={card:Card;editable?:boolean;autoFocus?:boolean;onActivate?:()=>void;onChange?:(patch:Partial<Card>)=>void;sourceControls?:boolean};
+type EditorProps={card:Card;editable?:boolean;autoFocus?:boolean;onActivate?:()=>void;onChange?:(patch:Partial<Card>)=>void;sourceControls?:boolean;onCanvasDrop?:DocumentCanvasDrop};
 // Activate before the initiating pointer reaches BlockNote so the first click
 // can place its caret; the next React update still owns the editable prop.
 function activateDocumentEditor(editor:{isEditable:boolean}){editor.isEditable=true;}
@@ -89,13 +89,16 @@ function StoredDocumentEditor(props:EditorProps&{language:'en'|'zh'}){
   {loaded?<DocumentEditor {...props} card={{...card,blocks:loaded.blocks,body:loaded.body}} onChange={save}/>:!error&&<output className="document-file-status">{language==='zh'?'正在读取笔记…':'Loading note…'}</output>}
  </div>;
 }
-function DocumentEditor({card,editable=true,autoFocus=false,onActivate,onChange,language,sourceControls=false}:EditorProps&{language:'en'|'zh'}){
+function DocumentEditor({card,editable=true,autoFocus=false,onActivate,onChange,language,onCanvasDrop,sourceControls=false}:EditorProps&{language:'en'|'zh'}){
  // Initialization is per card/language, never per input or geometry update.
  // A region excerpt already displays its source image in the quote above. The
  // document remains the user's records; existing saved blocks stay intact.
  const documentCard=useMemo(()=>card.pdfExcerpt&&card.image?{...card,image:undefined}:card,[card]);
  const [initialContent]=useState(()=>labelNoteSources(cardDocument(documentCard),language,card.citationStyle==='gbt-7714-2025'));
  const resolveSource=useNoteSourceResolver();
+ const canvasDrop=useRef(onCanvasDrop);
+ const canDropOnCanvas=!!onCanvasDrop;
+ useLayoutEffect(()=>{canvasDrop.current=onCanvasDrop;},[onCanvasDrop]);
  const sourceCard=useRef(card);
  useLayoutEffect(()=>{sourceCard.current=card;},[card]);
  const [sources,setSources]=useState(()=>documentSources(initialContent));
@@ -129,6 +132,21 @@ function DocumentEditor({card,editable=true,autoFocus=false,onActivate,onChange,
  useEffect(()=>{if(!wrapper.current)return;return registerDocumentBlockDrag({element:wrapper.current,view:editor.prosemirrorView,isEditable:()=>editor.isEditable,
   identity:()=>sourceCard.current.sharedId||sourceCard.current.id,
   source:()=>captureNoteSource(sourceCard.current,resolveSource),
+  onCanvasDrop:canDropOnCanvas ? event=>{
+   const html=event.dataTransfer?.getData('blocknote/html');
+   const selection=editor.prosemirrorView.state.selection;
+   const blocks=html ? editor.tryParseHTMLToBlocks(html) :
+    selection.empty ? [] : editor.getSelectionCutBlocks().blocks as typeof editor.document;
+   if(!blocks.length)return;
+   const copied=structuredClone(blocks);
+   const renewIds=(items:typeof copied)=>{for(const block of items){block.id=crypto.randomUUID();renewIds(block.children);}};
+   renewIds(copied);
+   const body=documentText(copied);
+   const source=captureNoteSource(sourceCard.current,resolveSource);
+   const content:NonNullable<Card['blocks']>=[...copied];
+   if(!documentSources(content).length)content.push({type:'paragraph',content:[{type:'link',href:noteSourceLink(source),content:sourceLabel(source,language)}]});
+   canvasDrop.current?.({title:body.trim().split(/\r?\n/)[0].slice(0,60)||source.title,body:documentText(content),blocks:content},event);
+  } : undefined,
   onCopyFrom:source=>{
    const view=editor.prosemirrorView,dragging=view.dragging;
    if(!dragging||dragging.slice.openStart||dragging.slice.openEnd)return;
@@ -152,7 +170,7 @@ function DocumentEditor({card,editable=true,autoFocus=false,onActivate,onChange,
    });
    const group=schema.nodes.blockGroup.create(null,content);
    view.dragging={...dragging,slice:group.slice(0,group.content.size)};
-  },onDragEnd:()=>{const menu=editor.getExtension(SideMenuExtension);menu?.blockDragEnd();if(menu?.menuFrozen)menu.unfreezeMenu();menu?.hideMenuIfNotFrozen();}});},[editor,resolveSource,language]);
+  },onDragEnd:()=>{const menu=editor.getExtension(SideMenuExtension);menu?.blockDragEnd();if(menu?.menuFrozen)menu.unfreezeMenu();menu?.hideMenuIfNotFrozen();}});},[editor,resolveSource,language,canDropOnCanvas]);
  useEffect(()=>{if(autoFocus&&editable)editor.focus();},[autoFocus,editable,editor]);
  const current=useRef(onChange);
  useLayoutEffect(()=>{current.current=onChange;},[onChange]);
