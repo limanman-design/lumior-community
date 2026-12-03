@@ -1,8 +1,16 @@
+import type { Card } from './canvas-model';
+
+export type DocumentCanvasDrop = (
+  note: Pick<Card, 'title' | 'body' | 'blocks'>,
+  point: { clientX: number; clientY: number }
+) => void;
+
 type DocumentDragEditor = {
   element: HTMLElement;
   view: { dom: HTMLElement; dragging: unknown };
   isEditable: () => boolean;
   onDragEnd: () => void;
+  onCanvasDrop?: (event: DragEvent) => void;
   identity?: () => string;
   source?: () => import('./note-source').NoteSource;
   /** Enrich only the target's in-memory slice; the original is never changed. */
@@ -112,9 +120,19 @@ function install(owner: Window, state: DocumentDragState) {
       !!state.source.view.dragging ||
       !!event.dataTransfer?.types.includes('blocknote/html')
     );
+  const acceptsCanvasDrop = (event: DragEvent) =>
+    !!state.source?.onCanvasDrop && !!(event.target as Element | null)?.matches?.(
+      '[data-document-drop-canvas], [data-document-drop-canvas] > .world'
+    );
   const over = (event: DragEvent) => {
     if (!isDocumentDrag(event) || !event.dataTransfer) return;
     const target = editorAtDrop(event);
+    if (!target && acceptsCanvasDrop(event)) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      event.dataTransfer.dropEffect = 'copy';
+      return;
+    }
     event.dataTransfer.dropEffect = target ? (target === state.source ? 'move' : 'copy') : 'none';
     if (target) event.preventDefault();
   };
@@ -127,6 +145,7 @@ function install(owner: Window, state: DocumentDragState) {
       // redirects even unrelated nearby UI drops and then deletes the source.
       event.preventDefault();
       event.stopImmediatePropagation();
+      if (!target && acceptsCanvasDrop(event)) state.source?.onCanvasDrop?.(event);
       const crossEditor = target !== state.source;
       if (crossEditor && state.source) {
         // Tiptap paste rules keep a separate window-level drag-source tracker

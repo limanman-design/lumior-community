@@ -266,3 +266,28 @@ void test('same-editor whitespace forwards a clamped move while a drop outside d
   await Promise.resolve();
   dispose();
 });
+
+
+test('a sidebar passage copies to the blank canvas once and ignores other surfaces', async () => {
+  const { owner, transfer, source, dispose } = setup();
+  source.dispose();
+  const positions = [];
+  const unregister = registerDocumentBlockDrag({
+    ...source,
+    onCanvasDrop: event => positions.push([event.clientX, event.clientY]),
+  });
+  const blank = { matches: selector => selector.includes('[data-document-drop-canvas]') };
+  const panel = { matches: () => false };
+  owner.emit('dragstart', source.element, transfer);
+  owner.emit('dragover', panel, transfer);
+  assert.equal(transfer.dropEffect, 'none');
+  owner.emit('dragover', blank, transfer);
+  assert.equal(transfer.dropEffect, 'copy');
+  const drop = owner.emit('drop', blank, transfer);
+  assert.equal(drop.stopped, true);
+  assert.deepEqual(positions, [[50, 60]]);
+  await Promise.resolve();
+  assert.equal(source.view.dragging, null);
+  unregister();
+  dispose();
+});

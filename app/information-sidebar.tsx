@@ -18,6 +18,7 @@ import { DeferredCardContent } from './deferred-card-content';
 const BlockEditor = dynamic(() => import('./block-editor'), { ssr: false });
 
 export type InformationSidebarProps = {
+  onCanvasDrop?: import('./document-block-drag').DocumentCanvasDrop;
   entries: InformationSidebarEntry[];
   allBoards: Board[];
   onRemove: (key: string) => void;
@@ -52,9 +53,9 @@ function ImageSidebarNote({ card, onChange }: { card: Card; onChange: (patch: Pa
     value={card.body} rows={3} onChange={event => onChange({ body: event.target.value })} />;
 }
 
-function InformationCard({ entry, allBoards, onChange, onExpand, onVideoChange, onNoteChange, onExpandTranslate }: {
+function InformationCard({ entry, allBoards, onChange, onExpand, onVideoChange, onNoteChange, onExpandTranslate, onCanvasDrop }: {
   entry: InformationSidebarEntry;
-} & Pick<InformationSidebarProps, 'allBoards' | 'onChange' | 'onExpand' | 'onVideoChange' | 'onNoteChange' | 'onExpandTranslate'>) {
+} & Pick<InformationSidebarProps, 'allBoards' | 'onChange' | 'onExpand' | 'onVideoChange' | 'onNoteChange' | 'onExpandTranslate' | 'onCanvasDrop'>) {
   const { card, boardId } = entry;
   const annotations = usePdfAnnotations();
   const change = (patch: Partial<Card>) => onChange(boardId, card.id, patch);
@@ -78,7 +79,7 @@ function InformationCard({ entry, allBoards, onChange, onExpand, onVideoChange, 
   const mark = card.pdfExcerpt ? annotations.marks[card.pdfExcerpt.pdf.url]?.find(mark => mark.id === card.pdfExcerpt!.mark.id) : undefined;
   return <div className="information-document">
     {card.pdfExcerpt && <PdfExcerptQuote card={card} mark={mark} />}
-    <BlockEditor card={card} editable onChange={change} />
+    <BlockEditor card={card} editable onChange={change} onCanvasDrop={onCanvasDrop} />
   </div>;
 }
 
