@@ -125,6 +125,11 @@
   position:absolute;bottom:8px;left:20px;right:20px;width:min(520px,calc(100% - 40px));
   margin-inline:auto;pointer-events:auto;
 }
+.workspace ~ .ai-bottom.ai-detached > .ai-compose-slot{
+  right:calc(20px + var(--canvas-sidebar-space,0px));
+  width:auto;max-width:520px;
+  container-type:inline-size;
+}
 .ai-detached .ai-conversation-rail{
   position:absolute;top:72px;right:8px;bottom:8px;width:var(--conversation-width);max-width:calc(100% - 16px);
   display:flex;flex-direction:column;gap:12px;min-height:0;pointer-events:none;

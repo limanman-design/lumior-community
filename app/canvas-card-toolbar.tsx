@@ -85,6 +85,9 @@ function Tool({ label, children, onClick, className = '', pressed }: {
 
 export function CanvasCardToolbar({ card, compact = false, onAction, onFitContent, onImageNote }: Props) {
   const { t } = useI18n();
+  const hasSource = !!card.pdfExcerpt || (card.contentRole === 'notePage' && !!card.sourceContentId);
+  const sourceLabel = card.pdfExcerpt ? t('View original PDF', '查看 PDF 原文') : t('View source note', '查看来源笔记');
+  const openSource = () => onAction(card.pdfExcerpt ? 'pdf-source' : 'note-source');
   const database = card.kind === 'database';
   const imageNote = card.kind === 'image' && !card.pdfExcerpt;
   const preview = card.kind === 'pdf' ? t('Preview PDF', '预览 PDF') : t('Expand card', '展开卡片');
@@ -110,7 +113,7 @@ export function CanvasCardToolbar({ card, compact = false, onAction, onFitConten
     {!database && <><Tool label={t('Ask AI about this card', '向 AI 提问这张卡片')} onClick={() => onAction('chat')} className="canvas-card-chat">
       <WakeOrb compact /><span>{t('Ask AI', '问 AI')}</span>
     </Tool><span className="canvas-card-tool-divider" aria-hidden="true" /></>}
-    {card.pdfExcerpt && !compact && <Tool label={t('View original PDF', '查看 PDF 原文')} onClick={() => onAction('pdf-source')}><BookOpen /><span>{t('Source', '原文')}</span></Tool>}
+    {hasSource && !compact && <Tool label={sourceLabel} onClick={openSource}><BookOpen /><span>{t('Source', '原文')}</span></Tool>}
     <Tool label={preview} onClick={() => onAction('read')}><Maximize2 /><span>{card.kind === 'pdf' ? t('Preview', '预览') : t('Expand', '展开')}</span></Tool>
     {card.kind === 'image' && <Tool label={t('Rotate left 45°', '向左旋转 45°')} onClick={() => onAction('rotate-image')}><MaterialIcon name="rotate_left" size={20}/><span>{t('Rotate', '旋转')}</span></Tool>}
     {!database && <Tool label={t('Add to card box', '加入卡片盒')} onClick={() => onAction('pin')}><MaterialIcon name="library_add" /><span>{t('Card box', '卡片盒')}</span></Tool>}
@@ -123,7 +126,7 @@ export function CanvasCardToolbar({ card, compact = false, onAction, onFitConten
       <DropdownMenuContent className="lumior-menu canvas-card-action-menu" align="end" side="bottom" sideOffset={10}
         onPointerDown={event => event.stopPropagation()} onPointerUp={event => event.stopPropagation()}
         onDoubleClick={event => event.stopPropagation()} onKeyDown={event => event.stopPropagation()}>
-        {compact && card.pdfExcerpt && <DropdownMenuItem onClick={() => onAction('pdf-source')}><BookOpen />{t('View original PDF', '查看 PDF 原文')}</DropdownMenuItem>}
+        {compact && hasSource && <DropdownMenuItem onClick={openSource}><BookOpen />{sourceLabel}</DropdownMenuItem>}
         {compact && imageNote && <DropdownMenuItem onClick={onImageNote}><StickyNote />{t('Add note', '添加笔记')}</DropdownMenuItem>}
         {compact && card.kind === 'note' && <DropdownMenuItem onClick={onFitContent}><Minimize2 />{t('Fit to content', '适应内容大小')}</DropdownMenuItem>}
         {compact && (card.pdfExcerpt || imageNote || card.kind === 'note') && <DropdownMenuSeparator />}

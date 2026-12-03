@@ -1,7 +1,7 @@
 import type { Card } from './canvas-model';
 
 export type DocumentCanvasDrop = (
-  note: Pick<Card, 'title' | 'body' | 'blocks'>,
+  note: Pick<Card, 'title' | 'body' | 'blocks' | 'sourceContentId'>,
   point: { clientX: number; clientY: number }
 ) => void;
 
